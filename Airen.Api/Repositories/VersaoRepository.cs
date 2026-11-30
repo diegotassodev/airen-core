@@ -45,7 +45,10 @@ public class VersaoRepository : IRepository<Versao, ReadVersaoDto, UpdateVersaoD
 
     public Versao? ReadEntityById(int id) 
     {
-        var versao =_context.Versoes!.FirstOrDefault(p => p.Id == id);
+        var versao = _context.Versoes!
+            .Include(v => v.Personagem)
+            .Include(v => v.Volumes)
+            .FirstOrDefault(p => p.Id == id);
         if (versao is not null) return versao;
         else return null;
     }

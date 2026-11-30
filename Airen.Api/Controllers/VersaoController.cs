@@ -64,6 +64,22 @@ public class VersaoController : ControllerBase
         var versao = _repository.ReadEntityById(id);
         if (versao == null) return NotFound();
 
+        var idsVolumes = versaoDto.IdVolumes?.Distinct().ToList() ?? [];
+        if (idsVolumes.Count > 0)
+        {
+            var volumes = _context?.Volumes?
+                .Where(volume => idsVolumes.Contains(volume.Id))
+                .ToList();
+            if (volumes is null || volumes.Count != idsVolumes.Count)
+                return BadRequest("Um ou mais volumes informados não existem.");
+
+            versao.Volumes = volumes;
+        }
+        else
+        {
+            versao.Volumes = [];
+        }
+
         _repository.Update(versaoDto, versao);
 
         return Ok(versaoDto);

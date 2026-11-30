@@ -1,0 +1,16 @@
+﻿@using Airen.Admin.Web.Pages
+@using Airen.Admin.Web.Themes
+@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="AirenTheme.Default"/>
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<Navbar />
+
+<MudMainContent>
+    <MudContainer>
+        @Body
+    </MudContainer>
+</MudMainContent>

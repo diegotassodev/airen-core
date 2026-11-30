@@ -1,9 +1,11 @@
 <Solution>
-  <Project Path="Airen.Contracts/Airen.Contracts.csproj" />
-  <Project Path="Airen.Infrastructure/Airen.Infrastructure.csproj" />
-  <Project Path="Airen.Web/Airen.Web.csproj" />
+  <Project Path="Airen.Admin/Airen.Api/Airen.Api.csproj" />
+  <Project Path="Airen.Admin/Airen.Contracts/Airen.Contracts.csproj" />
+  <Project Path="Airen.Admin/Airen.Infrastructure/Airen.Infrastructure.csproj" />
+  <Project Path="Airen.Admin/Airen.Web/Airen.Web.csproj" />
+  <Project Path="Airen.Reader/Airen.Reader.csproj" />
   <Folder Name="/Airen.Tests/">
-    <Project Path="Airen.Tests/Airen.Tests.Unit/Airen.Tests.Unit.csproj" />
+    <Project Path="Airen.Admin/Airen.Tests/Airen.Tests.Integracao/Airen.Tests.Integracao.csproj" />
+    <Project Path="Airen.Admin/Airen.Tests/Airen.Tests.Unit/Airen.Tests.Unit.csproj" />
   </Folder>
-  <Project Path="Airen.Api/Airen.Api.csproj" />
 </Solution>

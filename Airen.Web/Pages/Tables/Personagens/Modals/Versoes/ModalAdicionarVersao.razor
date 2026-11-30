@@ -1,0 +1,368 @@
+@inject VersoesAPI versoesApi
+@inject VolumesAPI volumesApi
+@inject ISnackbar snackbar
+
+<MudDialog Class="editor-dialog character-dialog">
+    <DialogContent>
+        <div class="volume-editor character-editor">
+            <header class="editor-header">
+                <div>
+                    <MudText Typo="Typo.h4" Class="editor-title">Criar versão</MudText>
+                    <MudText Typo="Typo.body2" Class="editor-description">
+                        Cadastre uma nova versão deste personagem.
+                    </MudText>
+                </div>
+            </header>
+
+            <EditForm Model="@formulario" OnValidSubmit="Criar">
+                <DataAnnotationsValidator />
+
+                <section class="editor-section">
+                    <div class="section-heading">
+                        <MudIcon Icon="@Icons.Material.Outlined.Image" Size="Size.Small" />
+                        <div>
+                            <MudText Typo="Typo.subtitle1">Imagem da versão</MudText>
+                            <MudText Typo="Typo.caption">
+                                Escolha um arquivo ou informe um link direto para a imagem.
+                            </MudText>
+                        </div>
+                    </div>
+
+                    <div class="cover-card">
+                        <div class="cover-preview">
+                            @if (!string.IsNullOrWhiteSpace(formulario.UrlImagem))
+                            {
+                                <img src="@formulario.UrlImagem" alt="Imagem da versão @formulario.Nome" />
+                            }
+                            else
+                            {
+                                <div class="cover-placeholder">
+                                    <MudIcon Icon="@Icons.Material.Outlined.Image" Size="Size.Large" />
+                                    <MudText Typo="Typo.body2">Sem imagem</MudText>
+                                </div>
+                            }
+                        </div>
+                        <div class="cover-information">
+                            <MudTextField T="string"
+                                          @bind-Value="formulario.UrlImagem"
+                                          Label="URL da imagem"
+                                          Placeholder="https://exemplo.com/imagem.jpg"
+                                          Variant="Variant.Outlined"
+                                          FullWidth="true"
+                                          Adornment="Adornment.Start"
+                                          AdornmentIcon="@Icons.Material.Outlined.Link" />
+                            <InputFile OnChange="SelecionarImagem"
+                                       accept="image/png,image/jpeg,image/webp"
+                                       class="cover-file-input" />
+                            <MudText Typo="Typo.caption">PNG, JPG ou WEBP; até 2 MB.</MudText>
+                            @if (!string.IsNullOrWhiteSpace(imageError))
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Error">@imageError</MudText>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(formulario.UrlImagem))
+                            {
+                                <MudButton Href="@formulario.UrlImagem"
+                                           Target="_blank"
+                                           Variant="Variant.Text"
+                                           Color="Color.Primary"
+                                           StartIcon="@Icons.Material.Outlined.OpenInNew">
+                                    Visualizar imagem
+                                </MudButton>
+                            }
+                        </div>
+                    </div>
+                </section>
+
+                <section class="editor-section">
+                    <div class="character-edit-fields">
+                        <MudTextField T="string"
+                                      @bind-Value="formulario.Nome"
+                                      Label="Nome"
+                                      Variant="Variant.Outlined"
+                                      Required="true"
+                                      For="@(() => formulario.Nome)"
+                                      FullWidth="true" />
+                        <MudTextField T="string"
+                                      @bind-Value="formulario.Genero"
+                                      Label="Gênero"
+                                      Variant="Variant.Outlined"
+                                      Required="true"
+                                      For="@(() => formulario.Genero)"
+                                      FullWidth="true" />
+                        <MudNumericField T="int"
+                                         @bind-Value="formulario.IdadeInicial"
+                                         Label="Idade inicial"
+                                         Variant="Variant.Outlined"
+                                         Required="true"
+                                         For="@(() => formulario.IdadeInicial)"
+                                         FullWidth="true" />
+                        <MudNumericField T="int"
+                                         @bind-Value="formulario.IdadeFinal"
+                                         Label="Idade final"
+                                         Variant="Variant.Outlined"
+                                         Required="true"
+                                         For="@(() => formulario.IdadeFinal)"
+                                         FullWidth="true" />
+                        <MudTextField T="string"
+                                      @bind-Value="formulario.Descricao"
+                                      Label="Descrição"
+                                      Variant="Variant.Outlined"
+                                      Lines="4"
+                                      Required="true"
+                                      For="@(() => formulario.Descricao)"
+                                      FullWidth="true" />
+                        <MudTextField T="string"
+                                      @bind-Value="formulario.Personalidade"
+                                      Label="Personalidade"
+                                      Variant="Variant.Outlined"
+                                      Lines="4"
+                                      Required="true"
+                                      For="@(() => formulario.Personalidade)"
+                                      FullWidth="true" />
+                    </div>
+                </section>
+
+                <section class="editor-section">
+                    <div class="section-heading">
+                        <MudIcon Icon="@Icons.Material.Outlined.LibraryBooks" Size="Size.Small" />
+                        <div>
+                            <MudText Typo="Typo.subtitle1">Volumes relacionados</MudText>
+                            <MudText Typo="Typo.caption">
+                                Selecione os volumes associados a esta versão.
+                            </MudText>
+                        </div>
+                    </div>
+
+                    @if (isLoadingVolumes)
+                    {
+                        <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+                    }
+                    else if (volumeLoadFailed)
+                    {
+                        <MudAlert Severity="Severity.Error">
+                            Não foi possível carregar os volumes.
+                            <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="CarregarVolumes">
+                                Tentar novamente
+                            </MudButton>
+                        </MudAlert>
+                    }
+                    else if (volumes.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2" Class="character-empty">
+                            Nenhum volume cadastrado.
+                        </MudText>
+                    }
+                    else
+                    {
+                        <div class="version-volume-picker">
+                            <div class="version-volume-toolbar">
+                                <MudText Typo="Typo.body2">
+                                    @($"{volumes.Count} volumes disponíveis")
+                                </MudText>
+                                <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">
+                                    @($"{VolumesSelecionados} selecionado(s)")
+                                </MudChip>
+                            </div>
+                            <MudTextField T="string"
+                                          @bind-Value="buscaVolume"
+                                          Label="Buscar volume"
+                                          Placeholder="Número ou nome"
+                                          Variant="Variant.Outlined"
+                                          Adornment="Adornment.Start"
+                                          AdornmentIcon="@Icons.Material.Outlined.Search"
+                                          Immediate="true"
+                                          Clearable="true" />
+
+                            @if (!VolumesFiltrados.Any())
+                            {
+                                <MudText Typo="Typo.body2" Class="character-empty">
+                                    Nenhum volume corresponde à busca.
+                                </MudText>
+                            }
+                            else
+                            {
+                                <div class="version-volume-list">
+                                    @foreach (var volume in VolumesFiltrados)
+                                    {
+                                        <div class="version-volume-option @(volume.Selecionado ? "version-volume-option-selected" : null)">
+                                            <div class="version-volume-cover">
+                                                @if (!string.IsNullOrWhiteSpace(volume.Volume.UrlCapa))
+                                                {
+                                                    <img src="@volume.Volume.UrlCapa" alt="" loading="lazy" />
+                                                }
+                                                else
+                                                {
+                                                    <MudIcon Icon="@Icons.Material.Outlined.CollectionsBookmark"
+                                                             Color="Color.Default"
+                                                             Size="Size.Medium" />
+                                                }
+                                            </div>
+                                            <div class="version-volume-option-content">
+                                                <MudText Typo="Typo.overline" Class="version-volume-number">
+                                                    VOLUME @volume.Volume.Numero.ToString("D2")
+                                                </MudText>
+                                                <MudCheckBox T="bool"
+                                                             @bind-Value="volume.Selecionado"
+                                                             Label="@(string.IsNullOrWhiteSpace(volume.Volume.Nome)
+                                                                 ? "Sem título"
+                                                                 : volume.Volume.Nome)"
+                                                             Color="Color.Primary" />
+                                                @if (volume.Volume.DataLancamento is { } dataLancamento)
+                                                {
+                                                    <MudText Typo="Typo.caption">
+                                                        @dataLancamento.ToString("dd/MM/yyyy")
+                                                    </MudText>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+
+                <footer class="editor-footer">
+                    <MudButton Variant="Variant.Text" OnClick="Cancelar">
+                        Cancelar
+                    </MudButton>
+                    <MudButton ButtonType="ButtonType.Submit"
+                               Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               Disabled="@(isSaving || isLoadingVolumes || volumeLoadFailed)"
+                               StartIcon="@Icons.Material.Outlined.Add">
+                        @(isSaving ? "Criando..." : "Criar versão")
+                    </MudButton>
+                </footer>
+            </EditForm>
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    public IMudDialogInstance? ModalDialog { get; set; }
+
+    [Parameter]
+    public int PersonagemId { get; set; }
+
+    private const long MaxImageSize = 2 * 1024 * 1024;
+    private CreateVersaoDto formulario = new();
+    private List<VolumeOpcao> volumes = [];
+    private HashSet<int> selectedVolumeIds = [];
+    private bool isSaving;
+    private bool isLoadingVolumes;
+    private bool volumeLoadFailed;
+    private string? imageError;
+    private string? buscaVolume;
+
+    private int VolumesSelecionados => volumes.Count(volume => volume.Selecionado);
+
+    private IEnumerable<VolumeOpcao> VolumesFiltrados
+    {
+        get
+        {
+            var busca = (buscaVolume ?? string.Empty).Trim();
+            return volumes.Where(volume =>
+                string.IsNullOrEmpty(busca)
+                || volume.Volume.Numero.ToString().Contains(busca, StringComparison.OrdinalIgnoreCase)
+                || (volume.Volume.Nome?.Contains(busca, StringComparison.OrdinalIgnoreCase) ?? false));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (PersonagemId <= 0)
+            throw new InvalidOperationException("É necessário informar o personagem para criar uma versão.");
+
+        formulario.IdPersonagem = PersonagemId;
+        await CarregarVolumes();
+    }
+
+    private async Task CarregarVolumes()
+    {
+        isLoadingVolumes = true;
+        volumeLoadFailed = false;
+        try
+        {
+            volumes = (await volumesApi.GetVolumeAsync())
+                .OrderBy(volume => volume.Numero)
+                .Select(volume => new VolumeOpcao
+                {
+                    Volume = volume,
+                    Selecionado = selectedVolumeIds.Contains(volume.Id)
+                })
+                .ToList();
+        }
+        catch (HttpRequestException)
+        {
+            volumeLoadFailed = true;
+            snackbar.Add("Não foi possível carregar os volumes disponíveis.", Severity.Error);
+        }
+        finally
+        {
+            isLoadingVolumes = false;
+        }
+    }
+
+    private async Task Criar()
+    {
+        formulario.IdPersonagem = PersonagemId;
+        formulario.IdVolumes = volumes
+            .Where(volume => volume.Selecionado)
+            .Select(volume => volume.Volume.Id)
+            .ToList();
+
+        isSaving = true;
+        try
+        {
+            await versoesApi.PostVersoesAsync(formulario);
+            ModalDialog?.Close(DialogResult.Ok(true));
+        }
+        catch (HttpRequestException)
+        {
+            snackbar.Add("Não foi possível criar a versão. Verifique os dados e tente novamente.", Severity.Error);
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task SelecionarImagem(InputFileChangeEventArgs args)
+    {
+        var arquivo = args.File;
+        if (arquivo.Size > MaxImageSize)
+        {
+            imageError = "A imagem deve ter no máximo 2 MB.";
+            return;
+        }
+
+        if (arquivo.ContentType is not ("image/png" or "image/jpeg" or "image/webp"))
+        {
+            imageError = "Use uma imagem PNG, JPG ou WEBP.";
+            return;
+        }
+
+        try
+        {
+            await using var stream = arquivo.OpenReadStream(MaxImageSize);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            formulario.UrlImagem = $"data:{arquivo.ContentType};base64,{Convert.ToBase64String(buffer.ToArray())}";
+            imageError = null;
+        }
+        catch (IOException)
+        {
+            imageError = "Não foi possível ler a imagem selecionada.";
+        }
+    }
+
+    private void Cancelar() => ModalDialog?.Cancel();
+
+    private sealed class VolumeOpcao
+    {
+        public required ReadVolumeDto Volume { get; init; }
+        public bool Selecionado { get; set; }
+    }
+}

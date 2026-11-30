@@ -4,11 +4,13 @@
 @using Airen.Web.Pages.Tables.Personagens.Modals.Parentesco
 @using Airen.Web.Pages.Tables.Personagens.Modals.Personagens
 @using Airen.Web.Pages.Tables.Personagens.Modals.Potentias
+@using Airen.Web.Pages.Tables.Personagens.Modals.Versoes
 
 @inject PersonagensAPI personagensApi
 @inject ParentescoAPI parentescoApi
 @inject PotentiasAPI potentiasApi
 @inject HabilidadesAPI habilidadesApi
+@inject VersoesAPI versoesApi
 @inject IDialogService dialogService
 @inject ISnackbar snackbar
 
@@ -30,37 +32,178 @@
         @if (personagem is not null)
         {
             <div class="document character-document">
-                <div class="metadata character-metadata">
-                    <div class="metadata-item">
-                        <span class="metadata-label">NASCIMENTO</span>
-                        <span class="metadata-value">
-                            @(personagem.DataNascimento?.ToString("d 'de' MMMM 'de' yyyy", new CultureInfo("pt-BR")) ?? "Não informado")
-                        </span>
-                    </div>
-                    <div class="metadata-item">
-                        <span class="metadata-label">SITUAÇÃO</span>
-                        <span class="metadata-value">
-                            @(personagem.EstaVivo ? "Vivo" : "Falecido")
-                        </span>
-                    </div>
-                </div>
+                @if (selectedVersao is not null)
+                {
+                    <MudButton Variant="Variant.Text"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Outlined.ArrowBack"
+                               OnClick="VoltarParaPersonagem">
+                        Voltar à galeria
+                    </MudButton>
 
-                <section class="character-biography">
-                    <div class="character-section-heading">
-                        <MudIcon Icon="@Icons.Material.Outlined.Description" />
-                        <MudText Typo="Typo.h6">Biografia</MudText>
-                    </div>
-                    @if (string.IsNullOrWhiteSpace(personagem.Biografia))
-                    {
-                        <MudText Typo="Typo.body2" Class="character-empty">Nenhuma biografia cadastrada.</MudText>
-                    }
-                    else
-                    {
-                        <MudText Typo="Typo.body1" Class="character-biography-text">@personagem.Biografia</MudText>
-                    }
-                </section>
+                    <section class="character-version-detail">
+                        @if (!string.IsNullOrWhiteSpace(selectedVersao.UrlImagem))
+                        {
+                            <img class="character-version-detail-image"
+                                 src="@selectedVersao.UrlImagem"
+                                 alt="Imagem da versão @selectedVersao.Nome" />
+                        }
+                        else
+                        {
+                            <div class="character-version-detail-placeholder">
+                                <MudIcon Icon="@Icons.Material.Outlined.ImageNotSupported" Size="Size.Large" />
+                                <MudText Typo="Typo.body2">Imagem não informada</MudText>
+                            </div>
+                        }
 
-                <section class="character-related-section">
+                        <div class="character-version-information">
+                            <div class="metadata character-version-metadata">
+                                <div class="metadata-item">
+                                    <span class="metadata-label">GÊNERO</span>
+                                    <span class="metadata-value">@(selectedVersao.Genero ?? "Não informado")</span>
+                                </div>
+                                <div class="metadata-item">
+                                    <span class="metadata-label">IDADE</span>
+                                    <span class="metadata-value">
+                                        @selectedVersao.IdadeInicial–@selectedVersao.IdadeFinal anos
+                                    </span>
+                                </div>
+                            </div>
+
+                            <section class="character-version-description">
+                                <MudText Typo="Typo.subtitle1">Descrição</MudText>
+                                <MudText Typo="Typo.body2">@(selectedVersao.Descricao ?? "Sem descrição cadastrada.")</MudText>
+                            </section>
+
+                            <section class="character-version-description">
+                                <MudText Typo="Typo.subtitle1">Personalidade</MudText>
+                                <MudText Typo="Typo.body2">@(selectedVersao.Personalidade ?? "Sem personalidade cadastrada.")</MudText>
+                            </section>
+
+                            @if (selectedVersao.Tecnicas?.Any() == true)
+                            {
+                                <section class="character-version-description">
+                                    <MudText Typo="Typo.subtitle1">Técnicas</MudText>
+                                    <div class="character-chip-list">
+                                        @foreach (var tecnica in selectedVersao.Tecnicas)
+                                        {
+                                            <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">
+                                                @tecnica.Nome
+                                            </MudChip>
+                                        }
+                                    </div>
+                                </section>
+                            }
+
+                            @if (selectedVersao.Hobbies?.Any() == true)
+                            {
+                                <section class="character-version-description">
+                                    <MudText Typo="Typo.subtitle1">Hobbies</MudText>
+                                    <div class="character-chip-list">
+                                        @foreach (var hobby in selectedVersao.Hobbies)
+                                        {
+                                            <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">
+                                                @hobby.Nome
+                                            </MudChip>
+                                        }
+                                    </div>
+                                </section>
+                            }
+
+                            @if (selectedVersao.Volumes?.Any() == true)
+                            {
+                                <section class="character-version-description">
+                                    <MudText Typo="Typo.subtitle1">Volumes</MudText>
+                                    <div class="character-chip-list">
+                                        @foreach (var volume in selectedVersao.Volumes)
+                                        {
+                                            <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">
+                                                @(volume.Nome ?? $"Volume {volume.Numero}")
+                                            </MudChip>
+                                        }
+                                    </div>
+                                </section>
+                            }
+                        </div>
+                    </section>
+                }
+                else
+                {
+                    <div class="metadata character-metadata">
+                        <div class="metadata-item">
+                            <span class="metadata-label">NASCIMENTO</span>
+                            <span class="metadata-value">
+                                @(personagem.DataNascimento?.ToString("d 'de' MMMM 'de' yyyy", new CultureInfo("pt-BR")) ?? "Não informado")
+                            </span>
+                        </div>
+                        <div class="metadata-item">
+                            <span class="metadata-label">SITUAÇÃO</span>
+                            <span class="metadata-value">
+                                @(personagem.EstaVivo ? "Vivo" : "Falecido")
+                            </span>
+                        </div>
+                    </div>
+
+                    <section class="character-biography">
+                        <div class="character-section-heading">
+                            <MudIcon Icon="@Icons.Material.Outlined.Description" />
+                            <MudText Typo="Typo.h6">Biografia</MudText>
+                        </div>
+                        @if (string.IsNullOrWhiteSpace(personagem.Biografia))
+                        {
+                            <MudText Typo="Typo.body2" Class="character-empty">Nenhuma biografia cadastrada.</MudText>
+                        }
+                        else
+                        {
+                            <MudText Typo="Typo.body1" Class="character-biography-text">@personagem.Biografia</MudText>
+                        }
+                    </section>
+
+                    <section class="character-related-section">
+                        <div class="character-section-heading">
+                            <MudIcon Icon="@Icons.Material.Outlined.Collections" />
+                            <MudText Typo="Typo.h6">Versões</MudText>
+                        </div>
+                        <div class="character-version-gallery">
+                            @if (personagem.Versoes?.Any() == true)
+                            {
+                                @foreach (var versao in personagem.Versoes)
+                                {
+                                    <button type="button"
+                                            class="character-version-card"
+                                            aria-label="Abrir versão @versao.Nome"
+                                            @onclick="@(() => AbrirVersao(versao))">
+                                        @if (!string.IsNullOrWhiteSpace(versao.UrlImagem))
+                                        {
+                                            <img src="@versao.UrlImagem" alt="" loading="lazy" />
+                                        }
+                                        else
+                                        {
+                                            <span class="character-version-card-placeholder">
+                                                <MudIcon Icon="@Icons.Material.Outlined.ImageNotSupported" Size="Size.Large" />
+                                            </span>
+                                        }
+                                        <span class="character-version-card-caption">
+                                            <span>@versao.Nome</span>
+                                            <span>@versao.IdadeInicial–@versao.IdadeFinal anos</span>
+                                        </span>
+                                    </button>
+                                }
+                            }
+
+                            <button type="button"
+                                    class="character-version-card character-version-add-card"
+                                    aria-label="Criar versão"
+                                    @onclick="AdicionarVersao">
+                                <span class="character-version-add-content">
+                                    <MudIcon Icon="@Icons.Material.Outlined.AddCircleOutline" Size="Size.Large" />
+                                    <span>Adicionar versão</span>
+                                </span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="character-related-section">
                     <div class="character-section-heading">
                         <MudIcon Icon="@Icons.Material.Outlined.Groups" />
                         <MudText Typo="Typo.h6">Afiliações</MudText>
@@ -82,9 +225,9 @@
                     {
                         <MudText Typo="Typo.body2" Class="character-empty">Nenhuma afiliação cadastrada.</MudText>
                     }
-                </section>
+                    </section>
 
-                <section class="character-related-section">
+                    <section class="character-related-section">
                     <div class="character-section-heading">
                         <MudIcon Icon="@Icons.Material.Outlined.FamilyRestroom" />
                         <MudText Typo="Typo.h6">Parentescos</MudText>
@@ -124,9 +267,9 @@
                     {
                         <MudText Typo="Typo.body2" Class="character-empty">Nenhum parentesco cadastrado.</MudText>
                     }
-                </section>
+                    </section>
 
-                <section class="character-related-section">
+                    <section class="character-related-section">
                     <div class="character-section-heading">
                         <MudIcon Icon="@Icons.Material.Outlined.AutoAwesome" />
                         <MudText Typo="Typo.h6">Potentia</MudText>
@@ -217,21 +360,37 @@
                             <MudText Typo="Typo.body2" Class="character-empty">Nenhuma habilidade cadastrada.</MudText>
                         }
                     }
-                </section>
+                    </section>
+                }
             </div>
         }
     </DialogContent>
 
     <DialogActions>
-        <MudButton Color="Color.Error" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Delete"
-                   Disabled="@isDeleting" OnClick="ExcluirPersonagem">
-            @(isDeleting ? "Excluindo..." : "Excluir")
-        </MudButton>
-        <MudSpacer />
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Edit"
-                   OnClick="EditarPersonagem">
-            Editar personagem
-        </MudButton>
+        @if (selectedVersao is not null)
+        {
+            <MudButton Color="Color.Error" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Delete"
+                       Disabled="@isDeletingVersao" OnClick="ExcluirVersao">
+                @(isDeletingVersao ? "Excluindo..." : "Excluir versão")
+            </MudButton>
+            <MudSpacer />
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Edit"
+                       OnClick="EditarVersao">
+                Editar versão
+            </MudButton>
+        }
+        else
+        {
+            <MudButton Color="Color.Error" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Delete"
+                       Disabled="@isDeleting" OnClick="ExcluirPersonagem">
+                @(isDeleting ? "Excluindo..." : "Excluir")
+            </MudButton>
+            <MudSpacer />
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Edit"
+                       OnClick="EditarPersonagem">
+                Editar personagem
+            </MudButton>
+        }
     </DialogActions>
 </MudDialog>
 
@@ -249,6 +408,33 @@
     private bool isDeletingParentesco;
     private bool isDeletingHabilidade;
     private bool isDeletingPotentia;
+    private bool isDeletingVersao;
+    private ReadVersaoDto? selectedVersao;
+
+    private void AbrirVersao(ReadVersaoDto versao) => selectedVersao = versao;
+
+    private void VoltarParaPersonagem() => selectedVersao = null;
+
+    private async Task AdicionarVersao()
+    {
+        if (personagem is null)
+            return;
+
+        var parameters = new DialogParameters<ModalAdicionarVersao>
+        {
+            { dialog => dialog.PersonagemId, personagem.Id }
+        };
+        var dialog = await dialogService.ShowAsync<ModalAdicionarVersao>(
+            null,
+            parameters,
+            OpcoesModalCadastro());
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+        {
+            await RecarregarPersonagem();
+            await OnPersonagemAtualizado.InvokeAsync();
+        }
+    }
 
     private async Task AdicionarParentesco()
     {
@@ -327,6 +513,65 @@
         {
             await RecarregarPersonagem();
             await OnPersonagemAtualizado.InvokeAsync();
+        }
+    }
+
+    private async Task EditarVersao()
+    {
+        if (personagem is null || selectedVersao is not { } versao)
+            return;
+
+        var parameters = new DialogParameters<ModalEditarVersao>
+        {
+            { dialog => dialog.Versao, versao },
+            { dialog => dialog.PersonagemId, personagem.Id }
+        };
+        var dialog = await dialogService.ShowAsync<ModalEditarVersao>(
+            null,
+            parameters,
+            OpcoesModalCadastro());
+        var result = await dialog.Result;
+        if (result is not { Canceled: false })
+            return;
+
+        var versaoId = versao.Id;
+        await RecarregarPersonagem();
+        if (personagem?.Versoes is not null)
+            selectedVersao = personagem.Versoes.FirstOrDefault(versao => versao.Id == versaoId);
+
+        await OnPersonagemAtualizado.InvokeAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ExcluirVersao()
+    {
+        if (selectedVersao is null)
+            return;
+
+        var versao = selectedVersao;
+        var confirmar = await dialogService.ShowMessageBoxAsync(
+            "Excluir versão",
+            $"Deseja excluir a versão {versao.Nome}? Esta ação não pode ser desfeita.",
+            yesText: "Excluir",
+            cancelText: "Cancelar");
+        if (confirmar != true)
+            return;
+
+        isDeletingVersao = true;
+        try
+        {
+            await versoesApi.DeleteVersoesAsync(versao);
+            selectedVersao = null;
+            snackbar.Add("Versão excluída.", Severity.Success);
+            await RecarregarPersonagem();
+        }
+        catch (HttpRequestException)
+        {
+            snackbar.Add("Não foi possível excluir a versão. Tente novamente.", Severity.Error);
+        }
+        finally
+        {
+            isDeletingVersao = false;
         }
     }
 
@@ -516,10 +761,18 @@
 
         try
         {
+            var personagemId = personagem.Id;
             personagem = (await personagensApi.GetPersonagensAsync())
-                .FirstOrDefault(item => item.Id == personagem.Id);
+                .FirstOrDefault(item => item.Id == personagemId);
             if (personagem is null)
+            {
+                selectedVersao = null;
                 snackbar.Add("O personagem não foi encontrado após a atualização.", Severity.Warning);
+            }
+            else if (selectedVersao is not null)
+            {
+                selectedVersao = personagem.Versoes?.FirstOrDefault(item => item.Id == selectedVersao.Id);
+            }
         }
         catch (HttpRequestException)
         {
